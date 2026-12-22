@@ -121,10 +121,18 @@ contract TokenHandler is ITokenHandler, ITokenManagerType, ReentrancyGuard, Crea
     }
 
     /**
-     * @notice This function prepares a token manager after it is deployed
+     * @notice This function checks a token manager after it is deployed
+     * @dev Lock/unlock token managers must point to an existing token.
+     * @param tokenManagerType The token manager type.
+     * @param tokenManager The address of the token manager.
      */
     // slither-disable-next-line locked-ether
-    function postTokenManagerDeploy(uint256 /* tokenManagerType */, ITokenManager /* tokenManager */) external payable {}
+    function postTokenManagerDeploy(uint256 tokenManagerType, ITokenManager tokenManager) external payable {
+        if (tokenManagerType == uint256(TokenManagerType.LOCK_UNLOCK) || tokenManagerType == uint256(TokenManagerType.LOCK_UNLOCK_FEE)) {
+            address tokenAddress = tokenManager.tokenAddress();
+            if (tokenAddress.code.length == 0) revert TokenDoesNotExist(tokenAddress);
+        }
+    }
 
     function _transferTokenFrom(address tokenAddress, address from, address to, uint256 amount) internal {
         // slither-disable-next-line arbitrary-send-erc20
