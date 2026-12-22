@@ -77,7 +77,7 @@ describe('Interchain Token Service', () => {
     const sourceChain = 'source chain';
     const gasValue = 12;
 
-    async function deployNewLockUnlock(service, tokenName, tokenSymbol, tokenDecimals, mintAmount = 0, skipApprove = false) {
+    async function deployNewLockUnlock(service, tokenName, tokenSymbol, tokenDecimals, mintAmount = 0, skipApprove = false, maxSupply = 0) {
         const salt = getRandomBytes32();
         const tokenId = await service.interchainTokenId(wallet.address, salt);
         const tokenManagerAddress = await service.tokenManagerAddress(tokenId);
@@ -85,7 +85,7 @@ describe('Interchain Token Service', () => {
         const sourceTokenAddress = '0x1234';
         const minter = wallet.address;
 
-        const [tokenAddress] = await createHtsToken(hederaClient, hederaPk, tokenName, tokenSymbol, tokenDecimals, mintAmount);
+        const [tokenAddress] = await createHtsToken(hederaClient, hederaPk, tokenName, tokenSymbol, tokenDecimals, mintAmount, maxSupply);
 
         const params = defaultAbiCoder.encode(['bytes', 'address'], [wallet.address, tokenAddress]);
         const { payload } = encodeReceiveHubMessage(
@@ -1478,6 +1478,41 @@ describe('Interchain Token Service', () => {
                 .withArgs(tokenManager.address, destAddress, amount)
                 .and.to.emit(service, 'InterchainTransferReceived')
                 .withArgs(commandId, tokenId, sourceChain, hexlify(wallet.address), destAddress, amount, HashZero);
+        });
+
+        it('Should be able to release more than the max supply of a lock/unlock token over several round trips', async () => {
+            const [token, tokenManager, tokenId] = await deployFunctions.lockUnlock(
+                service,
+                'Test Token Lock Unlock',
+                'TT',
+                12,
+                amount,
+                true,
+                amount,
+            );
+
+            // Each round locks the whole supply and releases it again. The total released passes the max supply in
+            // the second round, which failed when releases were paid out of an allowance equal to the max supply.
+            for (let round = 0; round < 2; round++) {
+                await token.approve(service.address, amount).then((tx) => tx.wait());
+                await service[INTERCHAIN_TRANSFER](tokenId, destinationChain, '0x5678', amount, { value: gasValue * 10 ** 10 }).then((tx) =>
+                    tx.wait(),
+                );
+                expect(await token.balanceOf(tokenManager.address)).to.equal(amount);
+
+                const { payload } = encodeReceiveHubMessage(
+                    sourceChain,
+                    encodeInterchainTransferMessage(tokenId, hexlify(wallet.address), destAddress, amount, '0x'),
+                );
+                const commandId = await approveContractCall(gateway, ITS_HUB_CHAIN, ITS_HUB_ADDRESS, service.address, payload);
+
+                await expect(service.execute(commandId, ITS_HUB_CHAIN, ITS_HUB_ADDRESS, payload))
+                    .to.emit(token, 'Transfer')
+                    .withArgs(tokenManager.address, destAddress, amount);
+                expect(await token.balanceOf(tokenManager.address)).to.equal(0);
+            }
+
+            expect(await token.allowance(tokenManager.address, service.address)).to.equal(0);
         });
 
         it('Should be able to receive mint/burn token', async () => {
