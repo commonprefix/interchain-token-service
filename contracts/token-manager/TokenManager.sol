@@ -235,11 +235,7 @@ contract TokenManager is ITokenManager, Minter, Operator, FlowLimit, Implementat
      * @param amount The amount to transfer out.
      */
     function transferTokenOut(address tokenAddress_, address to, uint256 amount) external onlyService {
-        if (HTS.isToken(tokenAddress_)) {
-            HTS.transferToken(tokenAddress_, address(this), to, amount);
-        } else {
-            IERC20(tokenAddress_).safeCall(abi.encodeWithSelector(IERC20.transfer.selector, to, amount));
-        }
+        IERC20(tokenAddress_).safeCall(abi.encodeWithSelector(IERC20.transfer.selector, to, amount));
     }
 
     /**
