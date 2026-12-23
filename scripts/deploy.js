@@ -14,8 +14,8 @@ const { deployWHBAR, fundWithWHBAR } = require('./deploy-whbar');
 const ITS_FUND_AMOUNT_WHBAR = '300';
 // HTS library path+name
 const HTS_LIBRARY_NAME = 'contracts/hedera/HTS.sol:HTS';
-// $1 = 100 cents = 100 * 10^8 tinycents
-const DEFAULT_TOKEN_CREATION_PRICE = 100 * 10 ** 8;
+// $1.20 = 120 cents = 120 * 10^8 tinycents
+const DEFAULT_TOKEN_CREATION_PRICE = 120 * 10 ** 8;
 
 // List of contracts that depend on HTS library
 const HTS_DEPENDENT_CONTRACTS = [
