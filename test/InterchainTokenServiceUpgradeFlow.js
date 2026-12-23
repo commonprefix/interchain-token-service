@@ -134,6 +134,7 @@ describe('Interchain Token Service Upgrade Flow', () => {
             ITS_HUB_ADDRESS,
             tokenManager.address,
             tokenHandler.address,
+            whbar.address,
         ]);
         const newServiceImplementationCodeHash = await getBytecodeHash(newServiceImplementation);
         const setupParams = '0x';
@@ -208,6 +209,7 @@ describe('Interchain Token Service Upgrade Flow', () => {
             ITS_HUB_ADDRESS,
             tokenManager.address,
             tokenHandler.address,
+            whbar.address,
         ]);
         const newServiceImplementationCodeHash = await getBytecodeHash(newServiceImplementation);
         const setupParams = '0x';
