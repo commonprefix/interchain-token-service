@@ -11,6 +11,7 @@ import { ITokenManager } from './ITokenManager.sol';
 interface ITokenHandler {
     error UnsupportedTokenManagerType(uint256 tokenManagerType);
     error NotToken(address caller, address token);
+    error TokenDoesNotExist(address token);
 
     /**
      * @notice This function gives token to a specified address from the token manager.
@@ -45,7 +46,7 @@ interface ITokenHandler {
     function transferTokenFrom(bytes32 tokenId, address from, address to, uint256 amount) external returns (uint256, address);
 
     /**
-     * @notice This function prepares a token manager after it is deployed
+     * @notice This function checks a token manager after it is deployed
      * @param tokenManagerType The token manager type.
      * @param tokenManager The address of the token manager.
      */

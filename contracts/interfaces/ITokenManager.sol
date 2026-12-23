@@ -7,12 +7,14 @@ import { IImplementation } from '@axelar-network/axelar-gmp-sdk-solidity/contrac
 import { IBaseTokenManager } from './IBaseTokenManager.sol';
 import { IOperator } from './IOperator.sol';
 import { IFlowLimit } from './IFlowLimit.sol';
+import { ITokenManagerType } from './ITokenManagerType.sol';
+import { IMinter } from '../interfaces/IMinter.sol';
 
 /**
  * @title ITokenManager Interface
  * @notice This contract is responsible for managing tokens, such as setting locking token balances, or setting flow limits, for interchain transfers.
  */
-interface ITokenManager is IBaseTokenManager, IOperator, IFlowLimit, IImplementation {
+interface ITokenManager is IBaseTokenManager, IMinter, ITokenManagerType, IOperator, IFlowLimit, IImplementation {
     error TokenLinkerZeroAddress();
     error NotService(address caller);
     error TakeTokenFailed();
@@ -22,12 +24,21 @@ interface ITokenManager is IBaseTokenManager, IOperator, IFlowLimit, IImplementa
     error AlreadyFlowLimiter(address flowLimiter);
     error NotFlowLimiter(address flowLimiter);
     error NotSupported();
+    error ManagerTypeNotSupported();
 
     /**
      * @notice Returns implementation type of this token manager.
      * @return uint256 The implementation type of this token manager.
      */
     function implementationType() external view returns (uint256);
+
+    /**
+     * @notice Reverts if the token manager type is not supported for a given token address.
+     * @param tokenAddress_ The address of the token.
+     * @param implementationType_ The implementation type to check.
+     * @return isHtsToken True if the token is an HTS token, false otherwise.
+     */
+    function ensureSupported(address tokenAddress_, uint256 implementationType_) external returns (bool isHtsToken);
 
     function addFlowIn(uint256 amount) external;
 
@@ -62,9 +73,13 @@ interface ITokenManager is IBaseTokenManager, IOperator, IFlowLimit, IImplementa
     function setFlowLimit(uint256 flowLimit_) external;
 
     /**
-     * @notice A function to renew approval to the service if we need to.
+     * @notice External function to allow the service to transfer tokens out of the token manager.
+     * @dev The token manager pushes its own balance, so this consumes no allowance from the service.
+     * @param tokenAddress_ The address of the token, since its cheaper to pass it in instead of reading it as the token manager.
+     * @param to The recipient.
+     * @param amount The amount to transfer out.
      */
-    function approveService() external;
+    function transferTokenOut(address tokenAddress_, address to, uint256 amount) external;
 
     /**
      * @notice Getter function for the parameters of a lock/unlock TokenManager.
